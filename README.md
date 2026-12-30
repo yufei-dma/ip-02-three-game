@@ -3,6 +3,9 @@
 > 一个在浏览器里就能玩完一局的 Three.js 小游戏。
 > 作者：杨羽飞（25610113130068）· 数字媒体艺术 · 2026 秋《互动编程》作业二
 
+- 仓库：<https://github.com/yufei-dma/ip-02-three-game>
+- 在线试玩：<https://yufei-dma.github.io/ip-02-three-game/>
+
 ## 作品名
 
 **拾光 · Lantern Run**
@@ -77,7 +80,8 @@ npx serve .
 
 然后打开 <http://localhost:8000>。
 
-部署到 GitHub Pages 之后就只剩打开网址这一步，不再需要本地服务器。
+打开在线版本就只剩这一步：<https://yufei-dma.github.io/ip-02-three-game/>
+（在线版已开启 GitHub Pages，不需要再起本地服务器）。
 
 ## 性能
 
