@@ -12,8 +12,8 @@
  * ------------------------------------------------------------------
  */
 
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from './three.module.js';
+import { OrbitControls } from './addons/controls/OrbitControls.js';
 
 /* ==================================================================
    1. CONFIG —— 参数集中区
