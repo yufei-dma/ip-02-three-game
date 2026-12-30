@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>拾光 · Lantern Run</title>
+  <style>
+    /* ---------- 全局 ---------- */
+    :root {
+      --cream: #f2ebdf;
+      --ink: #0a1119;
+      --red: #d8553c;
+      --gold: #ffd27a;
+      --blue: #6f93ad;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--ink);
+      color: var(--cream);
+      font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #app { position: relative; width: 100vw; height: 100vh; }
+    canvas { display: block; }
+
+    /* ---------- HUD ---------- */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .5s ease;
+    }
+    #hud.is-visible { opacity: 1; }
+
+    .hud-top {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 26px 30px;
+    }
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: .3em;
+      color: rgba(242, 235, 223, .45);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .hud-value {
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: .02em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-value small { font-size: 15px; color: rgba(242, 235, 223, .5); margin-left: 4px; }
+
+    /* 计时条 */
+    .timer-wrap { flex: 1; max-width: 340px; margin: 4px 40px 0; }
+    .timer-track {
+      height: 3px;
+      background: rgba(242, 235, 223, .16);
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--gold);
+      transform-origin: left center;
+      transition: transform .2s linear, background .3s linear;
+    }
+    .timer-fill.is-low { background: var(--red); }
+
+    /* 右下角帧率，录屏时可证明帧率达标 */
+    .hud-fps {
+      position: absolute;
+      right: 30px; bottom: 24px;
+      font-size: 11px;
+      letter-spacing: .18em;
+      color: rgba(242, 235, 223, .35);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 底部操作提示 */
+    .hud-keys {
+      position: absolute;
+      left: 30px; bottom: 24px;
+      font-size: 12px;
+      letter-spacing: .12em;
+      color: rgba(242, 235, 223, .42);
+      line-height: 2;
+    }
+    kbd {
+      display: inline-block;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border: 1px solid rgba(242, 235, 223, .28);
+      border-radius: 3px;
+      font-family: inherit;
+      font-size: 11px;
+      color: rgba(242, 235, 223, .7);
+    }
+
+    /* ---------- 覆盖层：开始 / 胜利 / 失败 ---------- */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6vw;
+      background: radial-gradient(ellipse at 50% 45%, rgba(10, 17, 25, .35), rgba(10, 17, 25, .88) 78%);
+      backdrop-filter: blur(2px);
+      transition: opacity .45s ease, visibility .45s ease;
+      z-index: 10;
+    }
+    .overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .overlay .kicker {
+      font-size: 11px;
+      letter-spacing: .38em;
+      color: var(--gold);
+      margin-bottom: 22px;
+      text-transform: uppercase;
+    }
+    .overlay h1 {
+      font-size: clamp(38px, 7.4vw, 84px);
+      font-weight: 600;
+      letter-spacing: .04em;
+      line-height: 1.05;
+    }
+    .overlay h1 em {
+      font-style: normal;
+      color: var(--gold);
+    }
+    .overlay .sub {
+      margin-top: 22px;
+      max-width: 560px;
+      font-size: 14px;
+      line-height: 2;
+      color: rgba(242, 235, 223, .62);
+    }
+    .overlay .rule {
+      margin-top: 30px;
+      font-size: 13px;
+      letter-spacing: .08em;
+      color: rgba(242, 235, 223, .5);
+      line-height: 2.2;
+    }
+    .overlay .rule b { color: var(--cream); font-weight: 500; }
+
+    .btn {
+      margin-top: 38px;
+      pointer-events: auto;
+      cursor: pointer;
+      background: transparent;
+      color: var(--cream);
+      border: 1px solid rgba(242, 235, 223, .45);
+      padding: 15px 44px;
+      font-family: inherit;
+      font-size: 14px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      transition: background .25s ease, border-color .25s ease, color .25s ease;
+    }
+    .btn:hover { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+    .btn-hint {
+      margin-top: 16px;
+      font-size: 11px;
+      letter-spacing: .22em;
+      color: rgba(242, 235, 223, .3);
+    }
+
+    .score-line { margin-top: 26px; font-size: 15px; letter-spacing: .14em; color: rgba(242, 235, 223, .72); }
+    .score-line strong { color: var(--gold); font-weight: 500; font-size: 22px; }
+
+    /* 收光时的一瞬间闪光 */
+    #flash {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background: var(--gold);
+      opacity: 0;
+      transition: opacity .28s ease-out;
+    }
+
+    /* 手机竖屏提示 */
+    #rotate-tip { display: none; }
+    @media (max-aspect-ratio: 4/5) {
+      .hud-top { padding: 18px; }
+      .timer-wrap { margin: 2px 12px 0; }
+      .hud-keys { display: none; }
+      .hud-value { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="flash"></div>
+
+    <div id="hud">
+      <div class="hud-top">
+        <div>
+          <div class="hud-label">已拾回</div>
+          <div class="hud-value"><span id="score">0</span><small id="score-total">/ 8</small></div>
+        </div>
+        <div class="timer-wrap">
+          <div class="hud-label" style="text-align:center">剩余时间</div>
+          <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+        </div>
+        <div style="text-align:right">
+          <div class="hud-label">状态</div>
+          <div class="hud-value" style="font-size:16px;letter-spacing:.14em" id="state-label">拾光中</div>
+        </div>
+      </div>
+      <div class="hud-keys">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · 鼠标拖拽转视角 · 滚轮缩放 · <kbd>R</kbd> 重开
+      </div>
+      <div class="hud-fps" id="fps">-- FPS</div>
+    </div>
+
+    <!-- 开始界面 -->
+    <div class="overlay" id="overlay-start">
+      <p class="kicker">Three.js · 3D 交互作品</p>
+      <h1>拾<em>光</em></h1>
+      <p class="sub">一座悬在夜里的石台，八点散落的光。<br />你提着一盏灯，把它们逐个捡回来。</p>
+      <p class="rule">
+        目标 · 60 秒内收集全部 <b>8</b> 点光<br />
+        限制 · 走出石台边缘即坠落 · 撞上岩石会被挡住
+      </p>
+      <button class="btn" id="btn-start">开始</button>
+      <p class="btn-hint">或按 空格 开始</p>
+    </div>
+
+    <!-- 胜利 -->
+    <div class="overlay is-hidden" id="overlay-win">
+      <p class="kicker">全部拾回</p>
+      <h1>光齐了</h1>
+      <p class="score-line">用时 <strong id="win-time">--</strong> 秒 · 得分 <strong id="win-score">--</strong></p>
+      <p class="sub">石台重新亮起来。再走一遍，会更快吗？</p>
+      <button class="btn" id="btn-again-win">再来一局</button>
+      <p class="btn-hint">或按 R</p>
+    </div>
+
+    <!-- 失败 -->
+    <div class="overlay is-hidden" id="overlay-lose">
+      <p class="kicker" id="lose-kicker">时间到</p>
+      <h1 id="lose-title">光散了</h1>
+      <p class="score-line">收集 <strong id="lose-score">0</strong> / 8</p>
+      <p class="sub" id="lose-sub">再快一点，别在岩石上磨蹭。</p>
+      <button class="btn" id="btn-again-lose">再来一局</button>
+      <p class="btn-hint">或按 R</p>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/three.module.js",
+        "three/addons/": "./js/addons/"
+      }
+    }
+  </script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
